@@ -45,6 +45,6 @@ The complete source code will be part of this project once it has been developed
 [Nucleo 64 Databrief](https://www.st.com/resource/en/data_brief/nucleo-c031c6.pdf)
 
 ![PCB_image1](Doc/PCB_image1.png)
-![PCB_image2](Doc/PCB_image2.png)
+![PCB_image2](Doc/PCB_Image2.png)
 ![Nucleo F446RE](Doc/NucleoF446RE.jpg)
 
