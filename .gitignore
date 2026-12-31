@@ -25,15 +25,24 @@ fp-info-cache
 *.su
 *.cyclo
 *.elf
+*.bin
+*.hex
 *.list
 *.map
 .metadata/
+.settings/
+*.launch
 LICENSE.txt
 **/Debug/
 **/Release/
 
+# CubeMX temporary backup files
+*.ioc.bak
+.mxproject
+
 .history
 .DS_Store
+Thumbs.db
 
 # Netlist files (exported from Eeschema)
 *.net
