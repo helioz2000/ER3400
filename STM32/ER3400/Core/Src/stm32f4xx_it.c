@@ -22,6 +22,7 @@
 #include "stm32f4xx_it.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include <stdbool.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -41,7 +42,11 @@
 
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN PV */
-
+extern volatile bool ce_triggered;
+extern volatile bool we_triggered;
+extern volatile uint16_t bus_addr;
+extern volatile uint8_t  bus_data;
+extern volatile uint8_t  bus_mode;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -197,6 +202,60 @@ void SysTick_Handler(void)
 /* For the available peripheral interrupt handler names,                      */
 /* please refer to the startup file (startup_stm32f4xx.s).                    */
 /******************************************************************************/
+
+/**
+  * @brief This function handles EXTI line 2 interrupt.
+  */
+void EXTI2_IRQHandler(void)
+{
+  /* USER CODE BEGIN EXTI2_IRQn 0 */
+
+    uint32_t start_cycles = DWT->CYCCNT;
+
+    uint32_t port_c = GPIOC->IDR;
+    uint32_t port_b = GPIOB->IDR;
+
+    bus_addr = (port_c >> 2) & 0x03FF; // A0..A9 (PC2..PC11)
+    bus_mode = (port_b >> 9) & 0x03;   // C0..C1 (PB9..PB10)
+
+    // -- Note: this delay relies on the clock configuration being change from the default 84MHz
+    // --       to 180MHz (in STM32cubeMX)
+    // Read cycle (C1 = 0, C0 = 0): wait ~1000 ns total (~165 cycles remaining @ 180 MHz)
+    if (bus_mode == 0) {
+        while ((DWT->CYCCNT - start_cycles) < 165U) {
+             __NOP();
+        }
+        bus_data  = (GPIOB->IDR >> 3) & 0x0F; // D0..D3 (PB3..PB6)
+     }
+
+  /* USER CODE END EXTI2_IRQn 0 */
+  HAL_GPIO_EXTI_IRQHandler(CE_Pin);
+  /* USER CODE BEGIN EXTI2_IRQn 1 */
+
+  /* USER CODE END EXTI2_IRQn 1 */
+}
+
+/**
+  * @brief This function handles EXTI line[9:5] interrupts.
+  */
+void EXTI9_5_IRQHandler(void)
+{
+  /* USER CODE BEGIN EXTI9_5_IRQn 0 */
+
+	// capture signal state at the earliest opportunity
+    uint32_t port_c = GPIOC->IDR;
+    uint32_t port_b = GPIOB->IDR;
+
+    bus_addr = (port_c >> 2) & 0x03FF; // A0..A9 (PC2..PC11)
+    bus_mode = (port_b >> 9) & 0x03;   // C0..C1 (PB9..PB10)
+    bus_data = (port_b >> 3) & 0x0F;   // D0..D3 (PB3..PB6)
+
+  /* USER CODE END EXTI9_5_IRQn 0 */
+  HAL_GPIO_EXTI_IRQHandler(WE_Pin);
+  /* USER CODE BEGIN EXTI9_5_IRQn 1 */
+
+  /* USER CODE END EXTI9_5_IRQn 1 */
+}
 
 /**
   * @brief This function handles EXTI line[15:10] interrupts.

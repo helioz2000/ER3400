@@ -77,6 +77,7 @@ void Error_Handler(void);
 #define A3_GPIO_Port GPIOC
 #define CE_Pin GPIO_PIN_2
 #define CE_GPIO_Port GPIOB
+#define CE_EXTI_IRQn EXTI2_IRQn
 #define C1_Pin GPIO_PIN_10
 #define C1_GPIO_Port GPIOB
 #define A4_Pin GPIO_PIN_6
@@ -105,6 +106,7 @@ void Error_Handler(void);
 #define D3_GPIO_Port GPIOB
 #define WE_Pin GPIO_PIN_8
 #define WE_GPIO_Port GPIOB
+#define WE_EXTI_IRQn EXTI9_5_IRQn
 #define C0_Pin GPIO_PIN_9
 #define C0_GPIO_Port GPIOB
 
