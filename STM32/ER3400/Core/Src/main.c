@@ -169,10 +169,10 @@ int main(void)
 				printf("WRITE       | Addr: 0x%03X | Data: 0x%X\r\n", evt.addr, evt.data);
 				break;
 			case 2:
-				printf("WORD ERASE  | Addr: 0x%03X\r\n", evt.addr);
+				printf("BLOCK ERASE\r\n");
 				break;
 			case 3:
-				printf("BLOCK ERASE\r\n");
+				printf("WORD ERASE  | Addr: 0x%03X\r\n", evt.addr);
 				break;
 			default:
 				printf("Unknown event #%X\r\n", evt.mode);
