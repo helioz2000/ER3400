@@ -23,6 +23,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdbool.h>
+#include "bus_ring.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -42,11 +43,7 @@
 
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN PV */
-extern volatile bool ce_triggered;
-extern volatile bool we_triggered;
-extern volatile uint16_t bus_addr;
-extern volatile uint8_t  bus_data;
-extern volatile uint8_t  bus_mode;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -215,19 +212,21 @@ void EXTI2_IRQHandler(void)
     uint32_t port_c = GPIOC->IDR;
     uint32_t port_b = GPIOB->IDR;
 
-    bus_addr = (port_c >> 2) & 0x03FF; // A0..A9 (PC2..PC11)
-    bus_mode = (port_b >> 9) & 0x03;   // C0..C1 (PB9..PB10)
+    uint16_t addr = (port_c >> 2) & 0x03FF; // A0..A9 (PC2..PC11)
+    uint8_t mode = (port_b >> 9) & 0x03;   // C0..C1 (PB9..PB10)
+    uint8_t data = 0;  // D0..D3 (PB3..PB6)
 
     // -- Note: this delay relies on the clock configuration being change from the default 84MHz
     // --       to 180MHz (in STM32cubeMX)
     // Read cycle (C1 = 0, C0 = 0): wait ~1000 ns total (~165 cycles remaining @ 180 MHz)
-    if (bus_mode == 0) {
+    if (mode == 0) {
         while ((DWT->CYCCNT - start_cycles) < 165U) {
              __NOP();
         }
-        bus_data  = (GPIOB->IDR >> 3) & 0x0F; // D0..D3 (PB3..PB6)
-     }
-
+        data  = (GPIOB->IDR >> 3) & 0x0F; // D0..D3 (PB3..PB6)
+    }
+    // write to ring buffer
+    ring_push(addr, data, mode);
   /* USER CODE END EXTI2_IRQn 0 */
   HAL_GPIO_EXTI_IRQHandler(CE_Pin);
   /* USER CODE BEGIN EXTI2_IRQn 1 */
@@ -246,9 +245,12 @@ void EXTI9_5_IRQHandler(void)
     uint32_t port_c = GPIOC->IDR;
     uint32_t port_b = GPIOB->IDR;
 
-    bus_addr = (port_c >> 2) & 0x03FF; // A0..A9 (PC2..PC11)
-    bus_mode = (port_b >> 9) & 0x03;   // C0..C1 (PB9..PB10)
-    bus_data = (port_b >> 3) & 0x0F;   // D0..D3 (PB3..PB6)
+    uint16_t addr = (port_c >> 2) & 0x03FF; // A0..A9 (PC2..PC11)
+    uint8_t mode = (port_b >> 9) & 0x03;   // C0..C1 (PB9..PB10)
+    uint8_t data = (port_b >> 3) & 0x0F;   // D0..D3 (PB3..PB6)
+
+    // Add to ring buffer
+    ring_push(addr, data, mode);
 
   /* USER CODE END EXTI9_5_IRQn 0 */
   HAL_GPIO_EXTI_IRQHandler(WE_Pin);

@@ -21,6 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "bus_ring.h"
 #include <stdbool.h>
 #include <stdio.h>
 /* USER CODE END Includes */
@@ -53,9 +54,11 @@ volatile uint32_t ce_count = 0;
 volatile bool ce_triggered = false;
 volatile uint32_t we_count = 0;
 volatile bool we_triggered = false;
-volatile uint16_t bus_addr = 0;
-volatile uint8_t  bus_data = 0;
-volatile uint8_t  bus_mode = 0;
+
+volatile BusEvent ring_buf[RING_BUFFER_SIZE];
+volatile uint32_t ring_head     = 0;
+volatile uint32_t ring_tail     = 0;
+volatile uint32_t ring_overruns = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -149,17 +152,46 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+
+  BusEvent evt;
+  uint32_t last_overruns = 0;
+
   while (1)
   {
-	// detect CE trigger
-	if (ce_triggered) {
-		ce_triggered =  false;
-        printf("CE(%ld) -> Addr: 0x%03X (%d)\r\n", ce_count, bus_addr, bus_mode);
+	// print events stored in ring buffer
+	while (ring_pop(&evt)) {
+		switch (evt.mode)
+		{
+			case 0:
+				printf("READ        | Addr: 0x%03X | Data: 0x%X\r\n", evt.addr, evt.data);
+				break;
+			case 1:
+				printf("WRITE       | Addr: 0x%03X | Data: 0x%X\r\n", evt.addr, evt.data);
+				break;
+			case 2:
+				printf("WORD ERASE  | Addr: 0x%03X\r\n", evt.addr);
+				break;
+			case 3:
+				printf("BLOCK ERASE\r\n");
+				break;
+			default:
+				printf("Unknown event #%X\r\n", evt.mode);
+		}
+
 	}
-    if (we_triggered)
-    {
+
+    if (we_triggered) {
         we_triggered = false;
-        printf("WE(%ld) -> Addr: 0x%03X - 0x%X\r\n", ce_count, bus_addr, bus_data);
+    }
+    if (ce_triggered) {
+        ce_triggered = false;
+    }
+
+    // Report RING_BUFFER overrun
+    uint32_t ovf = ring_overruns;
+    if (ovf != last_overruns) {
+        printf("WARNING: %lu buffer overruns\r\n", ovf - last_overruns);
+        last_overruns = ovf;
     }
     /* USER CODE END WHILE */
 
@@ -299,11 +331,11 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(VGG_ON_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : CE_Pin */
-  GPIO_InitStruct.Pin = CE_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING_FALLING;
+  /*Configure GPIO pins : CE_Pin WE_Pin */
+  GPIO_InitStruct.Pin = CE_Pin|WE_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_FALLING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(CE_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /*Configure GPIO pins : C1_Pin D0_Pin D1_Pin D2_Pin
                            D3_Pin C0_Pin */
@@ -312,12 +344,6 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : WE_Pin */
-  GPIO_InitStruct.Pin = WE_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_IT_FALLING;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(WE_GPIO_Port, &GPIO_InitStruct);
 
   /* EXTI interrupt init*/
   HAL_NVIC_SetPriority(CE_EXTI_IRQn, 0, 0);
